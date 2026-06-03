@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pyetësor Shëndetësor — BMI & Dieta</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green:     #1a9e6e;
+    --green-lt:  #e6f7f1;
+    --green-dk:  #0d6b4a;
+    --amber:     #d97706;
+    --amber-lt:  #fef3c7;
+    --red:       #dc2626;
+    --red-lt:    #fee2e2;
+    --blue:      #2563eb;
+    --blue-lt:   #eff6ff;
+    --bg:        #f5f3ee;
+    --surface:   #ffffff;
+    --border:    #e2ddd6;
+    --text:      #1c1814;
+    --muted:     #7a7269;
+    --accent:    #2d6a4f;
+    --radius:    14px;
+    --shadow:    0 2px 16px rgba(0,0,0,0.07);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 40px 16px 60px;
+  }
+
+  /* background pattern */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 20% 20%, rgba(26,158,110,0.07) 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(45,106,79,0.06) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+
+  /* HEADER */
+  .header {
+    text-align: center;
+    margin-bottom: 36px;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .header-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 40px;
+    padding: 6px 16px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--accent);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .header-badge svg { width: 14px; height: 14px; }
+
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(28px, 5vw, 38px);
+    color: var(--text);
+    line-height: 1.15;
+    margin-bottom: 10px;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .header-sub {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.6;
+    max-width: 420px;
+    margin: 0 auto;
+  }
+
+  /* PROGRESS BAR */
+  .progress-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 40px;
+    height: 6px;
+    margin-bottom: 28px;
+    overflow: hidden;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--green), var(--green-dk));
+    border-radius: 40px;
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+    width: 0%;
+  }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .card-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .card-label svg { width: 12px; height: 12px; }
+
+  /* FORM GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  @media (max-width: 480px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .field input, .field select {
+    width: 100%;
+    padding: 10px 13px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    appearance: none;
+  }
+
+  .field input:focus, .field select:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(26,158,110,0.12);
+  }
+
+  /* SELECT ARROW */
+  .select-wrap { position: relative; }
+  .select-wrap::after {
+    content: '';
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0; height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid var(--muted);
+    pointer-events: none;
+  }
+
+  /* QUESTIONS */
+  .question { margin-bottom: 22px; padding-bottom: 22px; border-bottom: 1px solid var(--border); }
+  .question:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+
+  .question-text {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 12px;
+    line-height: 1.5;
+  }
+
+  .question-num {
+    display: inline-block;
+    width: 22px; height: 22px;
+    background: var(--accent);
+    color: white;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    text-align: center;
+    line-height: 22px;
+    margin-right: 8px;
+    flex-shrink: 0;
+  }
+
+  .options { display: flex; flex-direction: column; gap: 7px; }
+
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 13px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.18s;
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  .option:hover { border-color: var(--green); background: var(--green-lt); }
+  .option input[type="radio"] { display: none; }
+
+  .option.selected {
+    background: var(--green-lt);
+    border-color: var(--green);
+    color: var(--green-dk);
+    font-weight: 500;
+  }
+
+  .option-dot {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+    transition: all 0.18s;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .option.selected .option-dot {
+    background: var(--green);
+    border-color: var(--green);
+  }
+
+  .option.selected .option-dot::after {
+    content: '';
+    width: 6px; height: 6px;
+    background: white;
+    border-radius: 50%;
+  }
+
+  /* ERROR */
+  .error {
+    display: none;
+    background: var(--red-lt);
+    border: 1px solid #fca5a5;
+    border-radius: 10px;
+    padding: 11px 15px;
+    font-size: 13px;
+    color: var(--red);
+    margin-bottom: 14px;
+  }
+
+  /* BUTTON */
+  .btn-main {
+    width: 100%;
+    padding: 15px;
+    background: var(--accent);
+    color: white;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    letter-spacing: 0.01em;
+    box-shadow: 0 4px 14px rgba(45,106,79,0.3);
+  }
+
+  .btn-main:hover { background: var(--green-dk); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(45,106,79,0.35); }
+  .btn-main:active { transform: translateY(0); }
+
+  .btn-reset {
+    width: 100%;
+    padding: 13px;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 10px;
+  }
+
+  .btn-reset:hover { background: var(--bg); color: var(--text); border-color: var(--muted); }
+
+  /* ======================== RESULTS ======================== */
+  #result { display: none; }
+
+  .result-header {
+    text-align: center;
+    margin-bottom: 24px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .result-name {
+    font-family: 'DM Serif Display', serif;
+    font-size: 28px;
+    margin-bottom: 4px;
+  }
+
+  .result-meta {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 16px;
+    animation: fadeUp 0.5s 0.1s ease both;
+  }
+
+  @media (max-width: 480px) { .result-grid { grid-template-columns: 1fr; } }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+
+  .stat-card .stat-val {
+    font-family: 'DM Serif Display', serif;
+    font-size: 40px;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-card .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .stat-card .stat-cat {
+    font-size: 13px;
+    font-weight: 500;
+    margin-top: 6px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    display: inline-block;
+  }
+
+  /* BMI GAUGE */
+  .bmi-gauge-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+    animation: fadeUp 0.5s 0.2s ease both;
+  }
+
+  .gauge-track {
+    height: 10px;
+    border-radius: 8px;
+    background: linear-gradient(to right, #3b82f6 0%, #22c55e 30%, #f59e0b 60%, #ef4444 100%);
+    position: relative;
+    margin: 12px 0 6px;
+  }
+
+  .gauge-needle {
+    position: absolute;
+    top: -5px;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: white;
+    border: 3px solid var(--text);
+    transform: translateX(-50%);
+    transition: left 1s cubic-bezier(0.4,0,0.2,1);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+
+  .gauge-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  /* DIET SCORE */
+  .diet-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+    animation: fadeUp 0.5s 0.25s ease both;
+  }
+
+  .diet-score-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 14px;
+  }
+
+  .diet-circle {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+  }
+
+  .score-bar-bg {
+    background: var(--bg);
+    border-radius: 8px;
+    height: 8px;
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+
+  .score-bar-fill {
+    height: 100%;
+    border-radius: 8px;
+    transition: width 1s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  /* TIPS */
+  .tips-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    box-shadow: var(--shadow);
+    animation: fadeUp 0.5s 0.3s ease both;
+    margin-bottom: 16px;
+  }
+
+  .tip-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+
+  .tip-item:last-child { border-bottom: none; }
+
+  .tip-icon {
+    width: 20px; height: 20px;
+    border-radius: 6px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    margin-top: 1px;
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .footer {
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 28px;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-badge">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z"/><path d="M12 8v4l3 3"/></svg>
+      Shëndet &amp; Dietë
+    </div>
+    <h1>Pyetësor <em>Shëndetësor</em></h1>
+    <p class="header-sub">Plotëso të dhënat e mëposhtme për të llogaritur BMI-në dhe për të vlerësuar cilësinë e dietës sate.</p>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-wrap">
+    <div class="progress-bar" id="progress"></div>
+  </div>
+
+  <!-- FORM -->
+  <div id="form">
+
+    <!-- Personal -->
+    <div class="card" style="animation-delay:0.05s">
+      <div class="card-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="7" r="4"/><path d="M5 21v-1a7 7 0 0 1 14 0v1"/></svg>
+        Të dhëna personale
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Emri</label>
+          <input type="text" id="emri" placeholder="Emri juaj" oninput="updateProgress()">
+        </div>
+        <div class="field">
+          <label>Mosha (vjet)</label>
+          <input type="number" id="mosha" placeholder="p.sh. 16" min="5" max="100" oninput="updateProgress()">
+        </div>
+        <div class="field">
+          <label>Gjinia</label>
+          <div class="select-wrap">
+            <select id="gjinia" onchange="updateProgress()">
+              <option value="">— Zgjidh —</option>
+              <option value="M">Mashkull</option>
+              <option value="F">Femër</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Roli</label>
+          <div class="select-wrap">
+            <select id="roli" onchange="updateProgress()">
+              <option value="">— Zgjidh —</option>
+              <option value="nxenes">Nxënës</option>
+              <option value="mesues">Mësues</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Measurements -->
+    <div class="card" style="animation-delay:0.1s">
+      <div class="card-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12h18M12 3v18"/></svg>
+        Masa trupore
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Lartësia (cm)</label>
+          <input type="number" id="lartesia" placeholder="p.sh. 170" min="100" max="250" oninput="updateProgress()">
+        </div>
+        <div class="field">
+          <label>Pesha (kg)</label>
+          <input type="number" id="pesha" placeholder="p.sh. 65" min="20" max="300" oninput="updateProgress()">
+        </div>
+      </div>
+    </div>
+
+    <!-- Questions -->
+    <div class="card" style="animation-delay:0.15s">
+      <div class="card-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><path d="M9 12h6M9 16h4"/></svg>
+        Zakonet ushqimore
+      </div>
+
+      <div id="questions"></div>
+    </div>
+
+    <div class="error" id="error-msg">Ju lutem plotësoni të gjitha fushat dhe pyetjet.</div>
+
+    <button class="btn-main" onclick="llogarit()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 7H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3m-6 0V5a2 2 0 0 1 4 0v2m-4 0h4"/></svg>
+      Llogarit rezultatin
+    </button>
+
+  </div><!-- /form -->
+
+  <!-- RESULTS -->
+  <div id="result">
+
+    <div class="result-header">
+      <div class="result-name" id="res-name"></div>
+      <div class="result-meta" id="res-meta"></div>
+    </div>
+
+    <div class="result-grid">
+      <div class="stat-card">
+        <div class="stat-val" id="res-bmi-val" style="color:var(--green)">—</div>
+        <div class="stat-label">Indeksi BMI</div>
+        <div class="stat-cat" id="res-bmi-cat"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="res-score-val" style="color:var(--accent)">—</div>
+        <div class="stat-label">Pikë Dietare</div>
+        <div class="stat-cat" id="res-diet-cat"></div>
+      </div>
+    </div>
+
+    <!-- BMI gauge -->
+    <div class="bmi-gauge-wrap">
+      <div style="font-size:13px;font-weight:500;color:var(--muted);margin-bottom:2px;">Shkalla BMI</div>
+      <div class="gauge-track">
+        <div class="gauge-needle" id="gauge-needle" style="left:0%"></div>
+      </div>
+      <div class="gauge-labels">
+        <span>Nënpeshë<br>&lt;18.5</span>
+        <span style="text-align:center">Normal<br>18.5–25</span>
+        <span style="text-align:center">Mbipeshë<br>25–30</span>
+        <span style="text-align:right">Obezitet<br>&gt;30</span>
+      </div>
+      <p style="font-size:13px;color:var(--muted);margin-top:12px;line-height:1.6;" id="res-bmi-desc"></p>
+    </div>
+
+    <!-- Diet score bar -->
+    <div class="diet-card">
+      <div class="diet-score-row">
+        <div class="diet-circle" id="res-diet-circle"></div>
+        <div style="flex:1">
+          <div style="font-size:16px;font-weight:500;margin-bottom:3px;" id="res-diet-title"></div>
+          <div style="font-size:13px;color:var(--muted);" id="res-diet-sub"></div>
+        </div>
+      </div>
+      <div class="score-bar-bg">
+        <div class="score-bar-fill" id="res-score-bar" style="width:0%"></div>
+      </div>
+      <p style="font-size:13px;color:var(--muted);line-height:1.6;" id="res-diet-desc"></p>
+    </div>
+
+    <!-- Tips -->
+    <div class="tips-card">
+      <div class="card-label" style="margin-bottom:12px;">
+        <svg style="width:12px;height:12px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2a7 7 0 0 1 7 7c0 3-1.7 5.5-4 6.8V18a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-2.2C6.7 14.5 5 12 5 9a7 7 0 0 1 7-7z"/><path d="M9 21h6"/></svg>
+        Këshilla për ty
+      </div>
+      <div id="res-tips"></div>
+    </div>
+
+    <button class="btn-reset" onclick="rifillo()">↩ Plotëso sërisht pyetësorin</button>
+
+  </div><!-- /result -->
+
+  <div class="footer">Ky pyetësor ka qëllim edukativ. Konsultohuni me mjek për rekomandime profesionale.</div>
+
+</div><!-- /wrapper -->
+
+<script>
+const questions = [
+  {
+    id: 'q1',
+    text: 'Sa herë hani fruta dhe perime në ditë?',
+    options: [
+      { val: 3, txt: '3 ose më shumë herë — çdo ditë' },
+      { val: 2, txt: '1–2 herë në ditë' },
+      { val: 1, txt: 'Rrallë (disa herë në javë)' },
+      { val: 0, txt: 'Pothuajse kurrë' }
+    ]
+  },
+  {
+    id: 'q2',
+    text: 'Sa herë konsumoni ushqime të shpejta (fast food) ose të skuqura?',
+    options: [
+      { val: 3, txt: 'Kurrë ose pothuajse kurrë' },
+      { val: 2, txt: '1–2 herë në javë' },
+      { val: 1, txt: '3–4 herë në javë' },
+      { val: 0, txt: 'Çdo ditë ose pothuajse çdo ditë' }
+    ]
+  },
+  {
+    id: 'q3',
+    text: 'Sa gota ujë pini çdo ditë?',
+    options: [
+      { val: 3, txt: '8 ose më shumë gota' },
+      { val: 2, txt: '5–7 gota' },
+      { val: 1, txt: '3–4 gota' },
+      { val: 0, txt: 'Më pak se 3 gota' }
+    ]
+  },
+  {
+    id: 'q4',
+    text: 'A hani mëngjes çdo ditë?',
+    options: [
+      { val: 3, txt: 'Po, gjithmonë' },
+      { val: 2, txt: 'Shpesh (4–5 ditë në javë)' },
+      { val: 1, txt: 'Ndonjëherë (1–3 ditë)' },
+      { val: 0, txt: 'Jo, kurrë ose rrallë' }
+    ]
+  },
+  {
+    id: 'q5',
+    text: 'Sa shpesh konsumoni ëmbëlsira, çokollata ose pije me sheqer?',
+    options: [
+      { val: 3, txt: 'Rrallë ose kurrë' },
+      { val: 2, txt: '1–2 herë në javë' },
+      { val: 1, txt: '3–5 herë në javë' },
+      { val: 0, txt: 'Çdo ditë' }
+    ]
+  },
+  {
+    id: 'q6',
+    text: 'Sa herë bëni aktivitet fizik (sport, ecje, palestër) në javë?',
+    options: [
+      { val: 3, txt: '4 ose më shumë herë' },
+      { val: 2, txt: '2–3 herë' },
+      { val: 1, txt: '1 herë' },
+      { val: 0, txt: 'Pothuajse kurrë' }
+    ]
+  }
+];
+
+const answers = {};
+
+function buildQuestions() {
+  const container = document.getElementById('questions');
+  questions.forEach((q, qi) => {
+    const div = document.createElement('div');
+    div.className = 'question';
+    let html = `<div class="question-text"><span class="question-num">${qi+1}</span>${q.text}</div><div class="options">`;
+    q.options.forEach(opt => {
+      html += `<label class="option" id="opt-${q.id}-${opt.val}" onclick="selectOpt('${q.id}', ${opt.val}, this)">
+        <input type="radio" name="${q.id}" value="${opt.val}">
+        <div class="option-dot"></div>
+        <span>${opt.txt}</span>
+      </label>`;
+    });
+    html += '</div>';
+    div.innerHTML = html;
+    container.appendChild(div);
+  });
+}
+
+function selectOpt(qid, val, el) {
+  document.querySelectorAll(`[id^="opt-${qid}-"]`).forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  answers[qid] = val;
+  updateProgress();
+}
+
+function updateProgress() {
+  const fields = ['emri','mosha','gjinia','roli','lartesia','pesha'];
+  let filled = fields.filter(f => document.getElementById(f).value.trim() !== '').length;
+  let qAnswered = Object.keys(answers).length;
+  let total = fields.length + questions.length;
+  let pct = Math.round(((filled + qAnswered) / total) * 100);
+  document.getElementById('progress').style.width = pct + '%';
+}
+
+function llogarit() {
+  const emri = document.getElementById('emri').value.trim();
+  const mosha = parseFloat(document.getElementById('mosha').value);
+  const gjinia = document.getElementById('gjinia').value;
+  const roli = document.getElementById('roli').value;
+  const lartesia = parseFloat(document.getElementById('lartesia').value);
+  const pesha = parseFloat(document.getElementById('pesha').value);
+  const err = document.getElementById('error-msg');
+
+  if (!emri || isNaN(mosha) || !gjinia || !roli || isNaN(lartesia) || isNaN(pesha)) {
+    err.style.display = 'block';
+    err.textContent = 'Ju lutem plotësoni të gjitha fushat personale dhe masat trupore.';
+    return;
+  }
+  if (Object.keys(answers).length < questions.length) {
+    err.style.display = 'block';
+    err.textContent = 'Ju lutem përgjigjuni të gjitha 6 pyetjeve ushqimore.';
+    return;
+  }
+  err.style.display = 'none';
+
+  const bmi = Math.round((pesha / ((lartesia/100)**2)) * 10) / 10;
+  const score = Object.values(answers).reduce((a,b) => a+b, 0);
+
+  // BMI category
+  let bmiKat, bmiColor, bmiDesc;
+  if (bmi < 18.5) {
+    bmiKat='Nënpeshë'; bmiColor='#2563eb';
+    bmiDesc='Pesha juaj është nën normalën. Konsideroni të rrisni konsumin e kalorive me ushqime të shëndetshme dhe konsultohuni me një nutricionist.';
+  } else if (bmi < 25) {
+    bmiKat='Peshë normale'; bmiColor='#16a34a';
+    bmiDesc='Shkëlqyeshëm! Pesha juaj është brenda intervalit të shëndetshëm. Vazhdoni me zakonet e mira ushqimore dhe aktivitetin fizik!';
+  } else if (bmi < 30) {
+    bmiKat='Mbipeshë'; bmiColor='#d97706';
+    bmiDesc='Pesha juaj është paksa mbi normalën. Ushqimi i ekuilibruar dhe aktiviteti fizik i rregullt mund të ndihmojnë shumë.';
+  } else {
+    bmiKat='Obezitet'; bmiColor='#dc2626';
+    bmiDesc='Pesha juaj tregon obezitet. Rekomandohet strongly konsulta me mjek ose nutricionist për plan individual.';
+  }
+
+  // Diet category
+  let dietKat, dietColor, dietDesc, tips;
+  if (score >= 14) {
+    dietKat='Shumë e shëndetshme'; dietColor='#16a34a';
+    dietDesc='Ushqyerja juaj është e shkëlqyer! Ju ndiqni zakone shumë të mira — vazhdoni kështu!';
+    tips=['Vazhdoni të hani shumë fruta dhe perime çdo ditë','Ruani hidratimin e mirë me 8+ gota ujë','Aktiviteti fizik juaj është shembullor — mbajeni ritmin','Ndani zakonet tuaja të mira me shokët dhe familjen'];
+  } else if (score >= 10) {
+    dietKat='E mirë'; dietColor='#1a9e6e';
+    dietDesc='Dieta juaj është e mirë, por me disa ndryshime të vogla mund të jetë e shkëlqyer.';
+    tips=['Shtoni 1-2 porcione shtesë frutash dhe perimesh','Zvogëloni pak konsumin e ëmbëlsirave','Pini pak më shumë ujë çdo ditë','Mos kapërceni mëngjesin — ai jep energjinë e parë'];
+  } else if (score >= 6) {
+    dietKat='Nevojë për përmirësim'; dietColor='#d97706';
+    dietDesc='Dieta juaj ka nevojë për ndryshime. Hapa të vegjël çdo javë bëjnë ndryshime të mëdha.';
+    tips=['Mos kapërceni kurrë mëngjesin','Reduktoni fast food dhe ushqimet e skuqura ndjeshëm','Synoni 6-8 gota ujë çdo ditë','Shtoni aktivitet fizik të paktën 2-3 herë në javë','Zëvendëso pijet me sheqer me ujë ose lëng frutash natyral'];
+  } else {
+    dietKat='Jo e shëndetshme'; dietColor='#dc2626';
+    dietDesc='Dieta juaj tregon zakone jo të shëndetshme. Ndryshimet janë urgjente për shëndetin tuaj afatgjatë.';
+    tips=['Konsultohuni me një nutricionist sa më shpejt','Filloni me ndryshime të vogla — një zakon i ri çdo javë','Shmangni plotësisht pijet e gazuara dhe sheqerin e tepërt','Bëni të paktën 30 minuta ecje çdo ditë','Hani 3 vakte të rregullta + 2 meze të lehta','Planifikoni vaktet paraprakisht për të shmangur fast food'];
+  }
+
+  // Populate results
+  document.getElementById('res-name').textContent = emri;
+  document.getElementById('res-meta').textContent =
+    (gjinia==='M'?'Mashkull':'Femër') + ' · ' + mosha + ' vjeç · ' + (roli==='nxenes'?'Nxënës':'Mësues');
+
+  document.getElementById('res-bmi-val').textContent = bmi;
+  document.getElementById('res-bmi-val').style.color = bmiColor;
+  document.getElementById('res-bmi-cat').textContent = bmiKat;
+  document.getElementById('res-bmi-cat').style.background = bmiColor + '18';
+  document.getElementById('res-bmi-cat').style.color = bmiColor;
+  document.getElementById('res-bmi-desc').textContent = bmiDesc;
+
+  document.getElementById('res-score-val').textContent = score + '/18';
+  document.getElementById('res-diet-cat').textContent = dietKat;
+  document.getElementById('res-diet-cat').style.background = dietColor + '18';
+  document.getElementById('res-diet-cat').style.color = dietColor;
+
+  document.getElementById('res-diet-circle').textContent = score;
+  document.getElementById('res-diet-circle').style.background = dietColor + '18';
+  document.getElementById('res-diet-circle').style.color = dietColor;
+  document.getElementById('res-diet-circle').style.border = '2px solid ' + dietColor + '44';
+
+  document.getElementById('res-diet-title').textContent = dietKat;
+  document.getElementById('res-diet-title').style.color = dietColor;
+  document.getElementById('res-diet-sub').textContent = score + ' pikë nga 18 të mundshme';
+  document.getElementById('res-diet-desc').textContent = dietDesc;
+  document.getElementById('res-score-bar').style.width = Math.round((score/18)*100) + '%';
+  document.getElementById('res-score-bar').style.background = dietColor;
+
+  // Gauge needle
+  const bmiPct = Math.min(Math.max(((bmi - 10) / (45 - 10)) * 100, 2), 98);
+  setTimeout(() => {
+    document.getElementById('gauge-needle').style.left = bmiPct + '%';
+    document.getElementById('gauge-needle').style.borderColor = bmiColor;
+  }, 200);
+
+  // Tips
+  const tipsEl = document.getElementById('res-tips');
+  tipsEl.innerHTML = tips.map(t =>
+    `<div class="tip-item">
+      <div class="tip-icon" style="background:${dietColor}18;color:${dietColor};">→</div>
+      <span>${t}</span>
+    </div>`
+  ).join('');
+
+  document.getElementById('form').style.display = 'none';
+  document.getElementById('result').style.display = 'block';
+  document.getElementById('progress').style.width = '100%';
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function rifillo() {
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('form').style.display = 'block';
+  document.getElementById('emri').value = '';
+  document.getElementById('mosha').value = '';
+  document.getElementById('gjinia').value = '';
+  document.getElementById('roli').value = '';
+  document.getElementById('lartesia').value = '';
+  document.getElementById('pesha').value = '';
+  document.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+  Object.keys(answers).forEach(k => delete answers[k]);
+  document.getElementById('progress').style.width = '0%';
+  document.getElementById('gauge-needle').style.left = '0%';
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+buildQuestions();
+</script>
+</body>
+</html>
